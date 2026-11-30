@@ -82,6 +82,9 @@ def delete_event(request, event_id):
     if event.created_by != request.user:
         return HttpResponseForbidden("You cannot delete this event.")
 
+    for photo in event.photos.all():
+        photo.image.delete(save=False)
+
     event.delete()
     return redirect('moments_home')
 

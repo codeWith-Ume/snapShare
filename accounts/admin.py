@@ -47,14 +47,12 @@ class CustomUserAdmin(UserAdmin):
         }),
     )
 
+    actions = ["approve_users"]
 
-actions = ["approve_users"]
-
-@admin.action(description="Approve selected users")
-def approve_users(self, request, queryest):
-    updated = queryest.update(is_approved= True, is_active = True)
-    self.message_user(request, f"{updated} user(s) approved.")
-
+    @admin.action(description="Approve selected users")
+    def approve_users(self, request, queryset):
+        updated = queryset.update(is_approved=True, is_active=True)
+        self.message_user(request, f"{updated} user(s) approved.")
 
 @admin.register(AllowedEmail)
 class AllowedEmailAdmin(admin.ModelAdmin):

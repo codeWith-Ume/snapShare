@@ -4,6 +4,9 @@ from .forms import EventForm
 from .models import Event, Photo
 from django.views.decorators.http import require_POST
 from django.http import HttpResponseForbidden
+import time
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 
 from django.db.models import Count
 # Create your views here.
@@ -70,10 +73,16 @@ def event_upload(request, event_id):
 
     photos = event.photos.select_related('uploaded_by')
 
-    return render(request, 'moments/event_upload.html', {
-        'event': event,
-        'photos': photos
-    })
+    start = time.time()
+    with CaptureQueriesContext(connection) as ctx:
+        response = render(request, 'moments/event_upload.html', {
+            'event': event,
+            'photos': photos
+        })
+    total_ms = (time.time() - start) * 1000
+    db_ms = sum(float(q['time']) for q in ctx.captured_queries) * 1000
+    print(f"TIMING total_ms={total_ms:.0f} db_ms={db_ms:.0f} queries={len(ctx.captured_queries)}", flush=True)
+    return response
 
 @login_required
 def edit_event(request, event_id):

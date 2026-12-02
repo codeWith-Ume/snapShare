@@ -16,3 +16,5 @@ media/
 media_backup/
 snapshare_data.json
 staticfiles/
+
+static/videos/*_2_5mb.mp4

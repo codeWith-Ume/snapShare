@@ -240,7 +240,7 @@
             <a href="{% url 'event_upload' event.id %}" class="event-open">
                 <h3>{{ event.name }}</h3>
                 <p>{{ event.date|date:"d F Y" }}</p>
-                <p>{{ event.photos.count }} Photos</p>
+                <p>{{ event.photo_count }} Photos</p>
             </a>
 
             {% if event.created_by == request.user %}

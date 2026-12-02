@@ -174,6 +174,20 @@
             font-size: 15px;
             cursor: pointer;
         }
+        .camera-actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 18px;
+        }
+
+        #captured-preview {
+            max-width: 85%;
+            max-height: 65vh;
+            border-radius: 12px;
+            object-fit: contain;
+        }
         #camera-modal video {
             width: 85%;
             max-width: 600px;
@@ -280,28 +294,28 @@
                 Camera
             </button>
 
-            <div id="camera-modal" class="photo-modal">
-                <span class="close-modal" onclick="closeCamera()">&times;</span>
+        <div id="camera-modal" class="photo-modal">
+            <span class="close-modal" onclick="closeCamera()">&times;</span>
 
-                <video id="camera-video" autoplay playsinline></video>
+            <video id="camera-video" autoplay playsinline></video>
+            <img id="captured-preview" style="display: none;">
 
-                <button class="upload-btn" type="button" onclick="capturePhoto()">
+            <canvas id="camera-canvas" style="display: none;"></canvas>
+
+            <div class="camera-actions">
+                <button class="upload-btn" id="capture-btn" type="button" onclick="handleCaptureButton()">
                     Capture Photo
                 </button>
 
-                <button class="upload-btn" type="button" onclick="switchCamera()">
+                <button class="upload-btn" id="switch-btn" type="button" onclick="switchCamera()">
                     Switch Camera
                 </button>
 
-                <canvas id="camera-canvas" style="display: none;"></canvas>
-
-                <img id="captured-preview" style="display: none; max-width: 85%; max-height: 60vh;">
-
-                <button id="upload-captured" class="upload-btn" type="button"
-                    onclick="uploadCapturedPhoto()" style="display: none;">
+                <button class="upload-btn" id="upload-captured" type="button" onclick="uploadCapturedPhoto()" style="display: none;">
                     Upload Photo
                 </button>
             </div>
+        </div>
 
             <form method="POST" enctype="multipart/form-data" class="upload-form">
                 {% csrf_token %}
@@ -485,15 +499,36 @@ async function startCamera() {
 async function openCamera() {
     try {
         await startCamera();
-
-        document.getElementById('camera-video').style.display = 'block';
-        document.getElementById('captured-preview').style.display = 'none';
-        document.getElementById('upload-captured').style.display = 'none';
+        resetCaptureView();
         document.getElementById('camera-modal').classList.add('active');
-
     } catch (error) {
         alert("Unable to access the camera. Please allow camera permission.");
         console.error(error);
+    }
+}
+
+// Returns to the live camera view (on open and on "Capture Again")
+function resetCaptureView() {
+    capturedBlob = null;
+
+    if (previewObjectUrl) {
+        URL.revokeObjectURL(previewObjectUrl);
+        previewObjectUrl = null;
+    }
+
+    document.getElementById('camera-video').style.display = 'block';
+    document.getElementById('captured-preview').style.display = 'none';
+    document.getElementById('upload-captured').style.display = 'none';
+    document.getElementById('switch-btn').style.display = '';
+    document.getElementById('capture-btn').textContent = 'Capture Photo';
+}
+
+// One button takes a photo, or goes back to live view if a photo is already taken
+function handleCaptureButton() {
+    if (capturedBlob) {
+        resetCaptureView();
+    } else {
+        capturePhoto();
     }
 }
 
@@ -547,11 +582,12 @@ function capturePhoto() {
         document.getElementById('captured-preview').src = previewObjectUrl;
         document.getElementById('captured-preview').style.display = 'block';
         document.getElementById('camera-video').style.display = 'none';
-        document.getElementById('upload-captured').style.display = 'block';
+        document.getElementById('upload-captured').style.display = 'inline-block';
+        document.getElementById('switch-btn').style.display = 'none';
+        document.getElementById('capture-btn').textContent = 'Capture Again';
 
     }, 'image/jpeg', 0.90);
 }
-
 
 // UPLOAD CAPTURED PHOTO
 

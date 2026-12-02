@@ -3,7 +3,7 @@
 <html>
 <head>
     <title>Event - Our Memories</title>
-
+    
     <style>
         body {
             margin: 0;
@@ -72,64 +72,18 @@
         }
 
         .photo-gallery {
-            display: flex;
-            align-items: center;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
             gap: 18px;
             padding: 30px;
             max-width: 1200px;
             margin: 25px auto 0;
-            overflow: hidden;
-            scroll-behavior: smooth;
-        }
-        .gallery-wrapper {
-            position: relative;
-            max-width: 1200px;
-            margin: 25px auto 0;
-            display: flex;
-            align-items: center;
-        }
-
-        .gallery-arrow {
-            position: absolute;
-            z-index: 10;
-            width: 42px;
-            height: 42px;
-            border: none;
-            border-radius: 50%;
-            background: rgba(0, 0, 0, 0.7);
-            color: white;
-            font-size: 22px;
-            cursor: pointer;
-        }
-
-        .gallery-arrow:hover {
-            background: rgba(0, 0, 0, 0.95);
-        }
-
-        .left-arrow {
-            left: 5px;
-        }
-
-        .right-arrow {
-            right: 5px;
-        }
-
-        .photo-gallery {
-            width: 100%;
         }
 
         .photo-item {
-            flex: 0 0 280px;
             height: 220px;
             overflow: hidden;
             border-radius: 12px;
-        }
-
-        .photo-item img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            display: block;
         }
 
         .photo-item img {
@@ -155,12 +109,12 @@
             }
 
             .photo-gallery {
+                grid-template-columns: repeat(2, 1fr);
                 gap: 10px;
                 padding: 15px;
             }
 
             .photo-item {
-                flex: 0 0 220px;
                 height: 160px;
             }
         }
@@ -260,8 +214,52 @@
         .back-btn:hover {
             background: rgba(255, 255, 255, 0.2);
         }
-        
-    </style>
+        .nav-btn {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            border: 1px solid white;
+            background: rgba(255, 255, 255, 0.15);
+            color: white;
+            font-size: 28px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1001;
+        }
+
+        .nav-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .nav-btn:disabled {
+            opacity: 0.25;
+            cursor: default;
+        }
+
+        .prev-btn { left: 20px; }
+        .next-btn { right: 20px; }
+
+        .photo-counter {
+            margin: 12px 0 0;
+            font-size: 14px;
+            color: #ddd;
+        }
+
+        @media (max-width: 700px) {
+            .nav-btn {
+                width: 42px;
+                height: 42px;
+                font-size: 22px;
+            }
+            .prev-btn { left: 6px; }
+            .next-btn { right: 6px; }
+        }
+            </style>
 </head>
 
 <body>
@@ -330,41 +328,31 @@
     </div>
 
 
-    <div class="gallery-wrapper">
-
-        <button class="gallery-arrow left-arrow" onclick="slideGallery(-1)">
-            &#10094;
-        </button>
-
-        <div class="photo-gallery" id="photo-gallery">
-            {% for photo in photos %}
-                <div class="photo-item">
-                    <img
-                        src="{{ photo.image.url }}"
-                        alt="Event Photo"
-                        onclick="openPhoto(
-                            '{{ photo.image.url }}',
-                            '{% url 'delete_photo' photo.id %}',
-                            {% if photo.uploaded_by == request.user %}true{% else %}false{% endif %}
-                        )"
-                    >
-                </div>
-            {% empty %}
-                <p>No photos uploaded yet.</p>
-            {% endfor %}
-        </div>
-
-        <button class="gallery-arrow right-arrow" onclick="slideGallery(1)">
-            &#10095;
-        </button>
-
-    </div>
+    <div class="photo-gallery">
+        {% for photo in photos %}
+            <div class="photo-item">
+                <img
+                    src="{{ photo.image.url }}"
+                    alt="Event Photo"
+                    loading="lazy"
+                    onclick="openPhoto({{ forloop.counter0 }})"
+                >
+            </div>
+        {% empty %}
+            <p>No photos uploaded yet.</p>
+        {% endfor %}
     </div>
 
     <div id="photo-modal" class="photo-modal">
         <span class="close-modal" onclick="closePhoto()">&times;</span>
 
+        <button type="button" class="nav-btn prev-btn" id="prev-photo" onclick="showPrevPhoto()">&#10094;</button>
+
         <img id="preview-image" src="" alt="Preview">
+
+        <button type="button" class="nav-btn next-btn" id="next-photo" onclick="showNextPhoto()">&#10095;</button>
+
+        <p id="photo-counter" class="photo-counter"></p>
 
         <div class="photo-actions">
             <a id="save-photo" href="" download>Save Photo</a>
@@ -376,53 +364,103 @@
     </div>
 
 <script>
-
-function slideGallery(direction) {
-    const gallery = document.getElementById("photo-gallery");
-
-    const photo = gallery.querySelector(".photo-item");
-
-    if (!photo) return;
-
-    const gap = 18;
-
-    const scrollAmount = photo.offsetWidth + gap;
-
-    gallery.scrollBy({
-        left: direction * scrollAmount,
-        behavior: "smooth"
-    });
-}
 let cameraStream = null;
 let currentFacingMode = "environment";
 let capturedBlob = null;
 let previewObjectUrl = null;
 
 
-// PHOTO PREVIEW
+// PHOTO DATA FOR SLIDER
+const photos = [
+{% for photo in photos %}
+    {
+        url: "{{ photo.image.url|escapejs }}",
+        deleteUrl: "{% url 'delete_photo' photo.id %}",
+        canDelete: {% if photo.uploaded_by == request.user %}true{% else %}false{% endif %}
+    }{% if not forloop.last %},{% endif %}
+{% endfor %}
+];
 
-function openPhoto(imageUrl, deleteUrl, canDelete) {
-    document.getElementById('preview-image').src = imageUrl;
-    document.getElementById('save-photo').href = imageUrl.replace(
-        '/upload/',
-        '/upload/fl_attachment/'
-    );
+let currentPhotoIndex = 0;
+
+// PHOTO PREVIEW + SLIDER
+
+function renderPhoto(index) {
+    const photo = photos[index];
+
+    document.getElementById('preview-image').src = photo.url;
+    document.getElementById('save-photo').href =
+        photo.url.replace('/upload/', '/upload/fl_attachment/');
 
     const deleteForm = document.getElementById('delete-form');
-
-    if (canDelete) {
-        deleteForm.action = deleteUrl;
+    if (photo.canDelete) {
+        deleteForm.action = photo.deleteUrl;
         deleteForm.style.display = 'block';
     } else {
         deleteForm.style.display = 'none';
     }
 
+    document.getElementById('photo-counter').textContent =
+        (index + 1) + ' / ' + photos.length;
+
+    const prevBtn = document.getElementById('prev-photo');
+    const nextBtn = document.getElementById('next-photo');
+    const showArrows = photos.length > 1 ? 'block' : 'none';
+
+    prevBtn.style.display = showArrows;
+    nextBtn.style.display = showArrows;
+    prevBtn.disabled = index === 0;
+    nextBtn.disabled = index === photos.length - 1;
+}
+
+function openPhoto(index) {
+    currentPhotoIndex = index;
+    renderPhoto(index);
     document.getElementById('photo-modal').classList.add('active');
+}
+
+function showNextPhoto() {
+    if (currentPhotoIndex < photos.length - 1) {
+        currentPhotoIndex++;
+        renderPhoto(currentPhotoIndex);
+    }
+}
+
+function showPrevPhoto() {
+    if (currentPhotoIndex > 0) {
+        currentPhotoIndex--;
+        renderPhoto(currentPhotoIndex);
+    }
 }
 
 function closePhoto() {
     document.getElementById('photo-modal').classList.remove('active');
 }
+
+// KEYBOARD: ← → and Esc
+document.addEventListener('keydown', function(event) {
+    if (!document.getElementById('photo-modal').classList.contains('active')) {
+        return;
+    }
+    if (event.key === 'ArrowRight') showNextPhoto();
+    else if (event.key === 'ArrowLeft') showPrevPhoto();
+    else if (event.key === 'Escape') closePhoto();
+});
+
+// SWIPE on mobile
+let touchStartX = 0;
+const photoModal = document.getElementById('photo-modal');
+
+photoModal.addEventListener('touchstart', function(event) {
+    touchStartX = event.changedTouches[0].clientX;
+}, { passive: true });
+
+photoModal.addEventListener('touchend', function(event) {
+    const diff = event.changedTouches[0].clientX - touchStartX;
+    if (Math.abs(diff) < 50) return;
+    if (diff < 0) showNextPhoto();
+    else showPrevPhoto();
+}, { passive: true });
 
 
 // CAMERA

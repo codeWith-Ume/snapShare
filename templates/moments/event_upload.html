@@ -81,6 +81,42 @@
             overflow: hidden;
             scroll-behavior: smooth;
         }
+        .gallery-wrapper {
+            position: relative;
+            max-width: 1200px;
+            margin: 25px auto 0;
+            display: flex;
+            align-items: center;
+        }
+
+        .gallery-arrow {
+            position: absolute;
+            z-index: 10;
+            width: 42px;
+            height: 42px;
+            border: none;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            font-size: 22px;
+            cursor: pointer;
+        }
+
+        .gallery-arrow:hover {
+            background: rgba(0, 0, 0, 0.95);
+        }
+
+        .left-arrow {
+            left: 5px;
+        }
+
+        .right-arrow {
+            right: 5px;
+        }
+
+        .photo-gallery {
+            width: 100%;
+        }
 
         .photo-item {
             flex: 0 0 280px;
@@ -340,6 +376,23 @@
     </div>
 
 <script>
+
+function slideGallery(direction) {
+    const gallery = document.getElementById("photo-gallery");
+
+    const photo = gallery.querySelector(".photo-item");
+
+    if (!photo) return;
+
+    const gap = 18;
+
+    const scrollAmount = photo.offsetWidth + gap;
+
+    gallery.scrollBy({
+        left: direction * scrollAmount,
+        behavior: "smooth"
+    });
+}
 let cameraStream = null;
 let currentFacingMode = "environment";
 let capturedBlob = null;

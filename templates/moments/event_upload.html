@@ -332,7 +332,7 @@
         {% for photo in photos %}
             <div class="photo-item">
                 <img
-                    src="{{ photo.image.url }}"
+                    src="{{ photo.thumbnail_url }}"
                     alt="Event Photo"
                     loading="lazy"
                     onclick="openPhoto({{ forloop.counter0 }})"

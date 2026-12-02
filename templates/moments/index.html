@@ -114,6 +114,85 @@
     .back-home-btn:hover {
         background: rgba(255, 255, 255, 0.2);
     }
+
+
+        /* Search Bar */
+    .event-search {
+        width: 450px;
+        max-width: calc(100% - 40px);
+        margin: 15px auto 25px 20px;
+    }
+    
+    .search-input-wrapper {
+        position: relative;
+        width: 100%;
+    }
+    
+    .search-input-wrapper input {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 12px 105px 12px 45px;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        border-radius: 8px;
+        background: rgba(24, 35, 45, 0.85);
+        color: white;
+        font-size: 14px;
+        outline: none;
+    }
+    
+    .search-input-wrapper input::placeholder {
+        color: #B8C5D0;
+    }
+    
+    .search-input-wrapper input:focus {
+        border-color: #8b9eff;
+    }
+    
+    /* Search Icon */
+    .search-icon {
+        position: absolute;
+        left: 15px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 14px;
+        height: 14px;
+        border: 2px solid #B8C5D0;
+        border-radius: 50%;
+        pointer-events: none;
+    }
+    
+    .search-icon::after {
+        content: "";
+        position: absolute;
+        width: 7px;
+        height: 2px;
+        background: #B8C5D0;
+        right: -6px;
+        bottom: -3px;
+        transform: rotate(45deg);
+        border-radius: 2px;
+    }
+    
+    /* Search Button */
+    .search-input-wrapper button {
+        position: absolute;
+        right: 5px;
+        top: 50%;
+        transform: translateY(-50%);
+        padding: 8px 16px;
+        border: none;
+        border-radius: 6px;
+        background: #536dfe;
+        color: white;
+        font-size: 14px;
+        cursor: pointer;
+        transition: background 0.3s;
+    }
+    
+    .search-input-wrapper button:hover {
+        background: #4055d6;
+    }
+        
     </style>
 </head>
 <body>
@@ -132,7 +211,27 @@
             + Add Event
         </a>
     </nav>
+
+    <!-- Search form -->
+    <form method="GET" action="{% url 'moments_home' %}" class="event-search">
+    
+        <div class="search-input-wrapper">
+            <span class="search-icon"></span>
+    
+            <input
+                type="text"
+                name="q"
+                placeholder="Search events by name..."
+                value="{{ query }}"
+            >
+    
+            <button type="submit">Search</button>
+        </div>
+    
+    </form>
+
     <div class="events-container">
+
 
     {% for event in events %}
 

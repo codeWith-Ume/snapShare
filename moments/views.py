@@ -68,7 +68,7 @@ def event_upload(request, event_id):
 
         return redirect('event_upload', event_id=event.id)
 
-    photos = event.photos.all()
+    photos = event.photos.select_related('uploaded_by')
 
     return render(request, 'moments/event_upload.html', {
         'event': event,

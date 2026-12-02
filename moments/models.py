@@ -32,5 +32,13 @@ class Photo(models.Model):
     is_preserved = models.BooleanField(default=False)
     uploaded_at = models.DateTimeField(auto_now_add=True)
 
+    @property
+    def thumbnail_url(self):
+        return self.image.url.replace(
+            '/upload/',
+            '/upload/w_600,c_limit,q_auto,f_auto/',
+            1
+        )
+
     def __str__(self):
         return f"{self.event.name} - Photo {self.id}"

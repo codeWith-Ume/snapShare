@@ -5,6 +5,7 @@ from .models import Event, Photo
 from django.views.decorators.http import require_POST
 from django.http import HttpResponseForbidden
 
+from django.db.models import Count
 # Create your views here.
 # @login_required
 # def moments_home(request):
@@ -19,7 +20,12 @@ from django.http import HttpResponseForbidden
 def moments_home(request):
     query = request.GET.get('q', '').strip()
 
-    events = Event.objects.order_by('-created_at')
+    events = (
+        Event.objects
+        .select_related('created_by')
+        .annotate(photo_count=Count('photos'))
+        .order_by('-created_at')
+    )
 
     if query:
         events = events.filter(name__icontains=query)

@@ -314,10 +314,10 @@
                     accept="image/*"
                     multiple
                     required
-                    onchange="this.form.submit()"
+                    onchange="uploadFiles(this)""
                 >
 
-                <label for="image-input" class="upload-btn">
+                <label for="image-input" class="upload-btn" id="files-btn">
                     Upload from Files
                 </label>
 
@@ -646,6 +646,38 @@ document.getElementById('photo-modal').addEventListener('click', function(event)
         closePhoto();
     }
 });
+
+// UPLOAD FROM FILES
+
+async function uploadFiles(input) {
+    if (!input.files || input.files.length === 0) {
+        return;
+    }
+
+    const label = document.getElementById('files-btn');
+    label.textContent = 'Uploading...';
+    label.style.pointerEvents = 'none';
+    label.style.opacity = '0.6';
+
+    try {
+        const response = await fetch(window.location.href, {
+            method: 'POST',
+            body: new FormData(input.form)
+        });
+
+        if (response.ok) {
+            window.location.reload();
+        } else {
+            throw new Error('Upload failed with status ' + response.status);
+        }
+    } catch (error) {
+        label.textContent = 'Upload from Files';
+        label.style.pointerEvents = '';
+        label.style.opacity = '';
+        alert("Photo upload failed. Please try again.");
+        console.error(error);
+    }
+}
 </script>
 </body>
 </html>

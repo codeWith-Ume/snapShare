@@ -4,14 +4,31 @@ from .forms import EventForm
 from .models import Event, Photo
 from django.views.decorators.http import require_POST
 from django.http import HttpResponseForbidden
+
 # Create your views here.
+# @login_required
+# def moments_home(request):
+#     events = Event.objects.order_by('-created_at')
+
+#     return render(request, 'moments/index.html', {
+#         'events': events
+#     })
+
+
 @login_required
 def moments_home(request):
+    query = request.GET.get('q', '').strip()
+
     events = Event.objects.order_by('-created_at')
 
+    if query:
+        events = events.filter(name__icontains=query)
+
     return render(request, 'moments/index.html', {
-        'events': events
+        'events': events,
+        'query': query
     })
+
 
 @login_required
 def add_event(request):

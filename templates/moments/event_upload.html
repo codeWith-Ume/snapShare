@@ -294,22 +294,35 @@
     </div>
 
 
-    <div class="photo-gallery">
-        {% for photo in photos %}
-            <div class="photo-item">
-                <img
-                    src="{{ photo.image.url }}"
-                    alt="Event Photo"
-                    onclick="openPhoto(
-                        '{{ photo.image.url }}',
-                        '{% url 'delete_photo' photo.id %}',
-                        {% if photo.uploaded_by == request.user %}true{% else %}false{% endif %}
-                    )"
-                >
-            </div>
-        {% empty %}
-            <p>No photos uploaded yet.</p>
-        {% endfor %}
+    <div class="gallery-wrapper">
+
+        <button class="gallery-arrow left-arrow" onclick="slideGallery(-1)">
+            &#10094;
+        </button>
+
+        <div class="photo-gallery" id="photo-gallery">
+            {% for photo in photos %}
+                <div class="photo-item">
+                    <img
+                        src="{{ photo.image.url }}"
+                        alt="Event Photo"
+                        onclick="openPhoto(
+                            '{{ photo.image.url }}',
+                            '{% url 'delete_photo' photo.id %}',
+                            {% if photo.uploaded_by == request.user %}true{% else %}false{% endif %}
+                        )"
+                    >
+                </div>
+            {% empty %}
+                <p>No photos uploaded yet.</p>
+            {% endfor %}
+        </div>
+
+        <button class="gallery-arrow right-arrow" onclick="slideGallery(1)">
+            &#10095;
+        </button>
+
+    </div>
     </div>
 
     <div id="photo-modal" class="photo-modal">

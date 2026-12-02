@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
-from .models import User, AllowedEmail
+from .models import User
 from django.core.mail import send_mail
 from django.contrib import messages
 
@@ -47,13 +47,6 @@ class CustomUserAdmin(UserAdmin):
             "fields": ("email", "first_name", "password1", "password2"),
         }),
     )
-    actions = ["approve_users"]
-
-    @admin.action(description="Approve selected users")
-    def approve_users(self, request, queryset):
-        updated = queryset.update(is_approved=True, is_active=True)
-        self.message_user(request, f"{updated} user(s) approved.")
-
     def save_model(self, request, obj, form, change):
         was_approved = False
 
@@ -93,10 +86,3 @@ class CustomUserAdmin(UserAdmin):
                     "Account approved, but the email could not be sent.",
                     level=messages.WARNING,
                 )
-
-
-@admin.register(AllowedEmail)
-class AllowedEmailAdmin(admin.ModelAdmin):
-    list_display = ("email", "name", "is_active", "added_at")
-    list_filter = ("is_active",)
-    search_fields = ("email", "name")

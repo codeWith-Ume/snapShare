@@ -8,7 +8,9 @@ urlpatterns = [
     path(
         'forgot-password/',
         auth_views.PasswordResetView.as_view(
-            template_name='accounts/forgot_password.html'
+            template_name='accounts/forgot_password.html',
+            email_template_name='accounts/password_reset_email.html',
+            subject_template_name='accounts/password_reset_subject.txt',
         ),
         name='password_reset'
     ),

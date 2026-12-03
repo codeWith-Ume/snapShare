@@ -201,7 +201,7 @@
             gap: 18px;
         }
         #camera-video {
-            transform: scaleX(-1);
+            transform: scalex(-1);
         }
 
         #captured-preview {
@@ -492,8 +492,9 @@ async function startCamera() {
 
     const video = document.getElementById('camera-video');
     video.srcObject = cameraStream;
+    console.log("Camera settings:", cameraStream.getVideoTracks()[0].getSettings());
 
-    video.style.transform = "none";
+    video.style.transform = "scalex(-1)";
 }
 
 async function openCamera() {

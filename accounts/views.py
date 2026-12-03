@@ -1,7 +1,5 @@
 from django.shortcuts import render, redirect
 from django.contrib.auth import get_user_model, authenticate, login, logout
-from django.contrib.auth.password_validation import validate_password
-from django.core.exceptions import ValidationError
 
 
 def login_view(request):
@@ -72,11 +70,6 @@ def signup_view(request):
             errors.append("Passwords do not match.")
 
         user = User(email=email, first_name=full_name)
-
-        try:
-            validate_password(password, user=user)
-        except ValidationError as e:
-            errors.extend(e.messages)
 
         if not errors:
             user.set_password(password)

@@ -3,8 +3,11 @@ from django.contrib.auth.decorators import login_required
 from .forms import EventForm
 from .models import Event, Photo
 from django.views.decorators.http import require_POST
-from django.http import HttpResponseForbidden
+from django.http import HttpResponseForbidden, FileResponse, HttpResponseBadRequest
 import time
+import tempfile
+import zipfile
+import requests
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
@@ -134,4 +137,62 @@ def delete_photo(request, photo_id):
     photo.delete()
 
     return redirect('event_upload', event_id=event_id)
+
+
+@login_required
+@require_POST
+def download_selected_photos(request, event_id):
+    event = get_object_or_404(Event, id=event_id)
+
+    photo_ids = request.POST.getlist('photo_ids')
+
+    if not photo_ids:
+        return HttpResponseBadRequest("Please select at least one photo.")
+
+    photos = Photo.objects.filter(
+        event=event,
+        id__in=photo_ids
+    )
+
+    if not photos.exists():
+        return HttpResponseBadRequest("No valid photos selected.")
+
+    zip_file = tempfile.TemporaryFile()
+
+    try:
+        with zipfile.ZipFile(
+            zip_file, 'w', zipfile.ZIP_DEFLATED
+        ) as zip_archive:
+
+            for photo in photos:
+                response = requests.get(
+                    photo.image.url,
+                    stream=True,
+                    timeout=60
+                )
+                response.raise_for_status()
+
+                filename = f"{photo.id}_{photo.image.name.split('/')[-1]}"
+
+                with zip_archive.open(filename, 'w') as image_file:
+                    for chunk in response.iter_content(chunk_size=8192):
+                        if chunk:
+                            image_file.write(chunk)
+
+                response.close()
+
+        zip_file.seek(0)
+
+        return FileResponse(
+            zip_file,
+            as_attachment=True,
+            filename=f"event_{event.id}_photos.zip"
+        )
+
+    except requests.RequestException:
+        zip_file.close()
+        return HttpResponseBadRequest(
+            "Unable to download some photos. Please try again."
+        )
+
 

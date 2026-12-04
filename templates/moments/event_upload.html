@@ -70,6 +70,7 @@
             opacity: 0;
         }
 
+
         .photo-gallery {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
@@ -83,6 +84,7 @@
             height: 220px;
             overflow: hidden;
             border-radius: 12px;
+            position: relative;
         }
 
         .photo-item img {
@@ -90,6 +92,39 @@
             height: 100%;
             object-fit: cover;
             display: block;
+        }
+
+        .selection-toolbar {
+            max-width: 1200px;
+            margin: 25px auto 0;
+            padding: 0 30px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .selection-toolbar label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+
+        .photo-select {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            z-index: 2;
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            accent-color: #465442;
+        }
+
+        #download-selected:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
         }
 
         @media (max-width: 700px) {
@@ -116,7 +151,12 @@
             .photo-item {
                 height: 160px;
             }
+
+            .selection-toolbar {
+                padding: 0 15px;
+            }
         }
+
         .photo-item img {
             cursor: pointer;
             transition: transform 0.2s;
@@ -137,7 +177,6 @@
             flex-direction: column;
             padding: 20px;
         }
-
         .photo-modal.active {
             display: flex;
         }
@@ -180,6 +219,10 @@
             flex-wrap: wrap;
             justify-content: center;
             margin-top: 18px;
+        }
+        #download-selected {
+            color: white;
+            background-color: #465442;
         }
 
         #captured-preview {
@@ -341,9 +384,26 @@
     </div>
 
 
+
+    <form id="download-selected-form" method="POST" action="{% url 'download_selected_photos' event.id %}">
+    {% csrf_token %}
+
+    <div class="selection-toolbar">
+        <button type="submit" id="download-selected" disabled>
+            Download Selected (0)
+        </button>
+    </div>
+
     <div class="photo-gallery">
         {% for photo in photos %}
             <div class="photo-item">
+                <input
+                    type="checkbox"
+                    name="photo_ids"
+                    value="{{ photo.id }}"
+                    class="photo-select"
+                >
+
                 <img
                     src="{{ photo.thumbnail_url }}"
                     alt="Event Photo"
@@ -355,6 +415,8 @@
             <p>No photos uploaded yet.</p>
         {% endfor %}
     </div>
+</form>
+
 
     <div id="photo-modal" class="photo-modal">
         <span class="close-modal" onclick="closePhoto()">&times;</span>
@@ -715,6 +777,75 @@ async function uploadFiles(input) {
         console.error(error);
     }
 }
+
+
+
+const galleryDownloadButton = document.getElementById('download-selected');
+const galleryDownloadForm = document.getElementById('download-selected-form');
+const galleryPhotoCheckboxes = document.querySelectorAll('.photo-select');
+
+function updateGallerySelection() {
+    const selectedCount = galleryDownloadForm.querySelectorAll(
+        '.photo-select:checked'
+    ).length;
+
+    galleryDownloadButton.disabled = selectedCount === 0;
+    galleryDownloadButton.textContent =
+        `Download Selected (${selectedCount})`;
+}
+
+galleryPhotoCheckboxes.forEach(checkbox => {
+    checkbox.addEventListener('change', updateGallerySelection);
+});
+
+galleryDownloadForm.addEventListener('submit', async function(event) {
+    event.preventDefault();
+
+    const selectedCount = galleryDownloadForm.querySelectorAll(
+        '.photo-select:checked'
+    ).length;
+
+    if (selectedCount === 0) return;
+
+    galleryDownloadButton.disabled = true;
+    galleryDownloadButton.textContent = 'Preparing downloads...';
+
+    try {
+        const response = await fetch(galleryDownloadForm.action, {
+            method: 'POST',
+            body: new FormData(galleryDownloadForm)
+        });
+
+        if (!response.ok) {
+            throw new Error('Download request failed');
+        }
+
+        const data = await response.json();
+
+        for (const url of data.photo_urls) {
+            const link = document.createElement('a');
+
+            link.href = url.replace(
+                '/upload/',
+                '/upload/fl_attachment/'
+            );
+
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+
+            await new Promise(resolve => setTimeout(resolve, 700));
+        }
+
+    } catch (error) {
+        alert('Unable to download photos. Please try again.');
+        console.error(error);
+    } finally {
+        galleryDownloadButton.disabled = false;
+        updateGallerySelection();
+    }
+});
+
+updateGallerySelection();
 </script>
-</body>
-</html>
+

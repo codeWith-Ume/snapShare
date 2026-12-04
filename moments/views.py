@@ -3,15 +3,13 @@ from django.contrib.auth.decorators import login_required
 from .forms import EventForm
 from .models import Event, Photo
 from django.views.decorators.http import require_POST
-from django.http import HttpResponseForbidden, FileResponse, HttpResponseBadRequest
+from django.http import HttpResponseForbidden,  HttpResponseBadRequest
 import time
-import tempfile
-import zipfile
-import requests
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
 from django.db.models import Count
+from django.http import JsonResponse
 # Create your views here.
 # @login_required
 # def moments_home(request):
@@ -146,53 +144,19 @@ def download_selected_photos(request, event_id):
 
     photo_ids = request.POST.getlist('photo_ids')
 
-    if not photo_ids:
-        return HttpResponseBadRequest("Please select at least one photo.")
-
     photos = Photo.objects.filter(
         event=event,
         id__in=photo_ids
     )
 
     if not photos.exists():
-        return HttpResponseBadRequest("No valid photos selected.")
+        return HttpResponseBadRequest("Please select photos.")
 
-    zip_file = tempfile.TemporaryFile()
+    photo_urls = [photo.image.url for photo in photos]
 
-    try:
-        with zipfile.ZipFile(
-            zip_file, 'w', zipfile.ZIP_DEFLATED
-        ) as zip_archive:
+    return JsonResponse({
+        'photo_urls': photo_urls
+    })
 
-            for photo in photos:
-                response = requests.get(
-                    photo.image.url,
-                    stream=True,
-                    timeout=60
-                )
-                response.raise_for_status()
-
-                filename = f"{photo.id}_{photo.image.name.split('/')[-1]}"
-
-                with zip_archive.open(filename, 'w') as image_file:
-                    for chunk in response.iter_content(chunk_size=8192):
-                        if chunk:
-                            image_file.write(chunk)
-
-                response.close()
-
-        zip_file.seek(0)
-
-        return FileResponse(
-            zip_file,
-            as_attachment=True,
-            filename=f"event_{event.id}_photos.zip"
-        )
-
-    except requests.RequestException:
-        zip_file.close()
-        return HttpResponseBadRequest(
-            "Unable to download some photos. Please try again."
-        )
 
 
